@@ -1,21 +1,30 @@
 #pragma once
+#include <cstdint>
 
-//DHT11
-#define DHTPIN 0
-#define DHTTYPE DHT11
+namespace Config {
 
-//Buzzer
-#define BUZZERPIN 1
+    namespace Pins {
+        //DHT11
+        constexpr uint8_t DHT = 0;
 
-//OLED
-#define OLED_SDA 2
-#define OLED_SCL 3
-#define SCREEN_WIDTH 128
-#define SCREEN_HEIGHT 64
-#define OLED_RESET -1
+        //Buzzer
+        constexpr uint8_t BUZZER = 1;
 
-//Switches
-#define SW1PIN 4
-#define SW2PIN 5
-#define SW3PIN 6
-#define SW4PIN 7
+        //OLED (I2C)
+        constexpr uint8_t OLED_SDA = 2;
+        constexpr uint8_t OLED_SCL = 3;
+
+        //Switches
+        constexpr uint8_t SW1 = 4;
+        constexpr uint8_t SW2 = 5;
+        constexpr uint8_t SW3 = 6;
+        constexpr uint8_t SW4 = 7;
+    }
+
+    namespace Display {
+        constexpr uint16_t WIDTH = 128;
+        constexpr uint16_t HEIGHT = 64;
+        constexpr int8_t RESET_PIN = -1;
+        constexpr uint8_t I2C_ADDRESS = 0x3C;
+    }
+}
