@@ -23,3 +23,6 @@ Thumbs.db
 *.elf
 *.bin
 *.hex
+
+include/wifi_pass.h
+src/tests.cpp
