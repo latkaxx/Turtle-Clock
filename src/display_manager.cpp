@@ -1,57 +1,7 @@
 #include "display_manager.h"
 #include <Wire.h>
 #include "config.h"
-
-struct Translations {
-    const char* langName;
-    const char* titleLang;
-    const char* titlePomodoro;
-    const char* workTime;
-    const char* breakTime;
-    const char* activity;
-    const char* statusBreak;
-    const char* statusFocus;
-    const char* activities[4]; // Study, Reading, Exercise, other <- to change
-};
-
-static const Translations LOCALES[3] = {
-    //Polski
-    {
-        "Polski",
-        "WYBIERZ JEZYK",
-        "POMODORO SETUP",
-        "Praca:",
-        "Przerwa:",
-        "Tryb:",
-        "PRZERWA",
-        "SKUPIENIE",
-        {"Nauka", "Czytanie", "Cwiczenia", "Praca"}
-    },
-    //English
-    {
-        "English",
-        "SELECT LANGUAGE",
-        "POMODORO SETUP",
-        "Work:",
-        "Break:",
-        "Mode:",
-        "BREAK",
-        "FOCUS",
-        {"Study", "Reading", "Exercise", "Work"}
-    },
-    //Deutsch
-    {
-        "Deutsch",
-        "SPRACHE WAHLEN",
-        "POMODORO SETUP",
-        "Arbeit:",
-        "Pause:",
-        "Modus:",
-        "PAUSE",
-        "FOKUS",
-        {"Lernen", "Lesen", "Sport", "Arbeit"}
-    }
-};
+#include "translations.h"
 
 DisplayManager::DisplayManager() noexcept : _u8g2(U8G2_R0, U8X8_PIN_NONE) {}
 
@@ -59,18 +9,21 @@ void DisplayManager::begin() {
     Wire.begin(Config::Pins::OLED_SDA, Config::Pins::OLED_SCL);
 
     _u8g2.begin();
+    _u8g2.enableUTF8Print();
+    _u8g2.setFontPosTop();
+
     _u8g2.clearBuffer();
     _u8g2.sendBuffer();
-    _u8g2.setFontPosTop();
+
     _needsRedraw = true;
 }
 
-const char* DisplayManager::getActivityText(PomodoroActivity act) const {
+/*const char* DisplayManager::getActivityText(PomodoroActivity act) const {
     uint8_t langIdx = static_cast<uint8_t>(_currentLanguage);
     uint8_t actIdx = static_cast<uint8_t>(act);
     if (actIdx >= 4) actIdx = 3;
     return LOCALES[langIdx].activities[actIdx];
-}
+}*/
 
 void DisplayManager::nextLanguage() noexcept {
     uint8_t current = static_cast<uint8_t>(_currentLanguage);
@@ -89,16 +42,18 @@ void DisplayManager::previousLanguage() noexcept {
 }
 
 void DisplayManager::update(
-    SensorManager::ComfortStatus comfort,
+    /*SensorManager::ComfortStatus comfort,
     float temperature,
     float humidity,
-    uint8_t waterCount,
     bool isMuted,
     uint8_t workMinutes,
     uint8_t breakMinutes,
     PomodoroActivity activity,
     uint16_t currentTimerSeconds,
-    bool isBreakActive
+    bool isBreakActive,*/
+    bool isMuted,
+    const tm& timeinfo,
+    Network::State networkState
 ) {
     uint32_t now = millis();
     
@@ -111,18 +66,17 @@ void DisplayManager::update(
 
     _u8g2.clearBuffer();
 
-    if (_currentScreen != Screen::LANGUAGE_SELECTION) {
-        drawWaterBar(waterCount);
-    }
-
     switch (_currentScreen) {
         case Screen::LANGUAGE_SELECTION:
             drawLanguageSelectScreen();
             break;
-        case Screen::MAIN_CLOCK:
-            drawMainClockScreen(isMuted);
+        case Screen::WELCOME:
+            drawWelcomeScreen();
             break;
-        case Screen::TEMPERATURE_HUMIDITY:
+        case Screen::MAIN_CLOCK:
+            drawMainClockScreen(isMuted, timeinfo);
+            break;
+        /*case Screen::TEMPERATURE_HUMIDITY:
             drawTempHumScreen(comfort, temperature, humidity);
             break;
         case Screen::POMODORO_CONFIG:
@@ -130,13 +84,19 @@ void DisplayManager::update(
             break;
         case Screen::POMODORO_RUN:
             drawPomodoroTimerScreen(currentTimerSeconds, activity, isBreakActive);
-            break;
+            break;*/
     }
 
     _u8g2.sendBuffer();
 }
 
-void DisplayManager::drawWaterBar(uint8_t count) {
+void DisplayManager::drawCenteredText(const char* text, uint8_t y) {
+    uint8_t width = _u8g2.getUTF8Width(text);
+    uint8_t x = (128 - width) / 2;
+    _u8g2.drawUTF8(x, y, text);
+}
+
+/*void DisplayManager::drawWaterBar(uint8_t count) {
     if (count > 8) count = 8;
 
     _u8g2.drawVLine(112, 0, 64);
@@ -152,7 +112,7 @@ void DisplayManager::drawWaterBar(uint8_t count) {
             _u8g2.drawFrame(115, y, 10, 4);
         }
     }
-}
+}*/ //old functionality
 
 // initial version of the draw functions, to be improved with better graphics and layout
 
@@ -160,8 +120,8 @@ void DisplayManager::drawLanguageSelectScreen() {
     uint8_t langIdx = static_cast<uint8_t>(_currentLanguage);
     const Translations& loc = LOCALES[langIdx];
 
-    _u8g2.setFont(u8g2_font_6x12_tr);
-    _u8g2.drawStr(15, 2, loc.titleLang);
+    _u8g2.setFont(u8g2_font_6x12_me);
+    drawCenteredText(loc.titleLang, 2);
     _u8g2.drawHLine(0, 15, 128);
 
     for (uint8_t i = 0; i < static_cast<uint8_t>(Language::COUNT); ++i) {
@@ -170,25 +130,62 @@ void DisplayManager::drawLanguageSelectScreen() {
         if (i == langIdx) {
             _u8g2.drawBox(10, y - 1, 108, 13);
             _u8g2.setDrawColor(0);
-            _u8g2.drawStr(15, y, LOCALES[i].langName);
+            drawCenteredText(LOCALES[i].langName, y);
             _u8g2.setDrawColor(1);
         } else {
-            _u8g2.drawStr(15, y, LOCALES[i].langName);
+            drawCenteredText(LOCALES[i].langName, y);
         }
     }
 }
 
-void DisplayManager::drawMainClockScreen(bool isMuted) {
+void DisplayManager::drawWelcomeScreen() {
+    uint8_t langIdx = static_cast<uint8_t>(_currentLanguage);
+    const Translations& loc = LOCALES[langIdx];
+
+    _u8g2.setFont(u8g2_font_boutique_bitmap_7x7_t_all);
+    drawCenteredText(loc.greetings1, 2);
+    drawCenteredText(loc.greetings21, 25);
+    drawCenteredText(loc.greetings22, 35);
+}
+
+void DisplayManager::drawConnectionScreen(Network::State networkState) {
+    uint8_t langIdx = static_cast<uint8_t>(_currentLanguage);
+    const Translations& loc = LOCALES[langIdx];
+    _u8g2.setFont(u8g2_font_6x12_me);
+
+    switch (networkState) {
+        case Network::State::CONNECTING_WIFI:
+            drawCenteredText(loc.wifiConnectionTry, 20);
+            break;
+        case Network::State::CONNECTING_HOTSPOT:
+            drawCenteredText(loc.hotspotConnectionTry, 20);
+            break;
+        case Network::State::CONNECTED:
+            drawCenteredText(loc.networkConnected, 20);
+            break;
+        case Network::State::OFFLINE:
+            drawCenteredText(loc.networkError, 20);
+            break;
+    }
+}
+
+void DisplayManager::drawManualTimerSettingScreen() {
+    _u8g2.setFont(u8g2_font_6x12_me);
+    drawCenteredText("Manual Timer Setting", 20);
+
+}
+
+void DisplayManager::drawMainClockScreen(bool isMuted, const tm& timeinfo) {
     if (isMuted) {
-        _u8g2.setFont(u8g2_font_micro_tr);
-        _u8g2.drawStr(2, 2, "[MUTE]");
+        _u8g2.setFont(u8g2_font_6x12_me);
+        _u8g2.drawUTF8(2, 2, "[MUTE]");
     }
 
-    _u8g2.setFont(u8g2_font_logisoso24_tn);
-    _u8g2.drawStr(5, 20, "12:45"); 
+    char timeString[9];
+    strftime(timeString, sizeof(timeString), "%H:%M:%S", &timeinfo);
 
-    _u8g2.setFont(u8g2_font_6x12_tr);
-    _u8g2.drawStr(90, 36, "30");
+    _u8g2.setFont(u8g2_font_logisoso20_tn);
+    _u8g2.drawUTF8(10, 25, timeString);
 }
 
 
@@ -217,7 +214,7 @@ void DisplayManager::drawTempHumScreen(SensorManager::ComfortStatus comfort, flo
     }
 }
 
-void DisplayManager::drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, PomodoroActivity activity, uint8_t selectedField) {
+/*void DisplayManager::drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, PomodoroActivity activity, uint8_t selectedField) {
     uint8_t langIdx = static_cast<uint8_t>(_currentLanguage);
     const Translations& loc = LOCALES[langIdx];
 
@@ -255,4 +252,4 @@ void DisplayManager::drawPomodoroTimerScreen(uint16_t remainingSeconds, Pomodoro
 
     _u8g2.setFont(u8g2_font_logisoso22_tn);
     _u8g2.drawStr(12, 24, timeStr);
-}
+}*/

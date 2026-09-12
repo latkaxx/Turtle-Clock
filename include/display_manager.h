@@ -24,26 +24,31 @@ public:
 
     enum class Screen : uint8_t {
         LANGUAGE_SELECTION,
+        WELCOME,
+        CONNECTION,
         MAIN_CLOCK,
-        TEMPERATURE_HUMIDITY,
+        /*TEMPERATURE_HUMIDITY,
         POMODORO_CONFIG,
-        POMODORO_RUN
+        POMODORO_RUN,
+        SPOTIFY*/
     };
 
     DisplayManager() noexcept;
 
     void begin();
     void update(
-        SensorManager::ComfortStatus comfort,
+        /*SensorManager::ComfortStatus comfort,
         float temperature,
         float humidity,
-        uint8_t waterCount,
         bool isMuted,
         uint8_t workMinutes,
         uint8_t breakMinutes,
         PomodoroActivity activity,
         uint16_t currentTimerSeconds,
-        bool isBreakActive
+        bool isBreakActive,*/
+        bool isMuted,
+        const tm& timeinfo,
+        Network::State networkState
     );
 
     void setScreen(Screen newScreen) noexcept { 
@@ -60,17 +65,22 @@ public:
     void requestRedraw() noexcept { _needsRedraw = true; }
 
 private:
-    U8G2_SH1106_128X64_NONAME_F_HW_I2C _u8g2{U8G2_R0, /* reset=*/ U8X8_PIN_NONE};
+    U8G2_SH1106_128X64_NONAME_F_HW_I2C _u8g2;
 
     Screen _currentScreen{Screen::LANGUAGE_SELECTION};
     Language _currentLanguage{Language::POLISH};
 
     bool _needsRedraw{true};
     uint32_t _lastFrameTime{0};
+    
+    void drawCenteredText(const char* text, uint8_t y);
 
     void drawWaterBar(uint8_t count);
     void drawLanguageSelectScreen();
-    void drawMainClockScreen(bool isMuted);
+    void drawWelcomeScreen();
+    void drawConnectionScreen(Network::State networkState);
+    void drawManualTimerSettingScreen();
+    void drawMainClockScreen(bool isMuted, const tm& timeinfo);
     void drawTempHumScreen(SensorManager::ComfortStatus comfort, float temp, float hum);
     void drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, PomodoroActivity activity, uint8_t selectedField);
     void drawPomodoroTimerScreen(uint16_t remainingSeconds, PomodoroActivity activity, bool isBreak);
