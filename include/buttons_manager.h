@@ -19,10 +19,10 @@ public:
         LongPress
     };
 
-    struct Action {
+    struct ButtonEvent {
         ButtonId button{ButtonId::SW1};
         Event event{Event::None};
-        Action(ButtonId b = ButtonId::SW1, Event e = Event::None) : button(b), event(e) {}
+        ButtonEvent(ButtonId b = ButtonId::SW1, Event e = Event::None) : button(b), event(e) {}
     };
 
     explicit ButtonManager(
@@ -33,7 +33,7 @@ public:
     ) noexcept;
 
     void begin();
-    [[nodiscard]] Action update();
+    [[nodiscard]] ButtonEvent update();
 
 private:
     static constexpr uint8_t NUM_BUTTONS = 4;

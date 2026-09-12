@@ -15,8 +15,8 @@ void ButtonManager::begin() {
     }
 }
 
-ButtonManager::Action ButtonManager::update() {
-    Action result{};
+ButtonManager::ButtonEvent ButtonManager::update() {
+    ButtonEvent result{};
     const uint32_t now = millis();
 
     for (uint8_t i = 0; i < NUM_BUTTONS; ++i) {
