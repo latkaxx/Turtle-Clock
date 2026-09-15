@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <U8g2lib.h>
 #include "sensor_manager.h"
+#include "network_manager.h"
 
 enum class PomodoroActivity : uint8_t {
     STUDY,

@@ -1,6 +1,6 @@
-#include <Arduino.h>
+/*#include <Arduino.h>
 #include <U8g2lib.h>
-#include <Wire.h>
+#include <Wire.h>*/
 #include "time.h"
 #include "config.h"
 #include "display_manager.h"
@@ -8,6 +8,7 @@
 #include "buzzer_manager.h"
 #include "buttons_manager.h"
 #include "network_manager.h"
+#include "wifi_pass.h"
 
 DisplayManager display; 
 ButtonManager buttons(
@@ -18,7 +19,12 @@ ButtonManager buttons(
     );
 unsigned long welcomeScreenStartTime = 0;
 struct tm timeinfo;
-Network network;
+Network network(
+    WIFI_SSID,
+    WIFI_PASS,
+    HOTSPOT_SSID,
+    HOTSPOT_PASS
+);
 
 void setup() {
     Serial.begin(115200);
@@ -37,7 +43,7 @@ void loop() {
     display.update(
         false,
         timeinfo,
-        network.isConnected()
+        network.getState()
     );
     if (display.getCurrentScreen() == DisplayManager::Screen::LANGUAGE_SELECTION) {
         if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW2) {
