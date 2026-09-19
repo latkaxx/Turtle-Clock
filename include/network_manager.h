@@ -13,9 +13,12 @@ public:
     Network(const char* wifiSSID, const char* wifiPass, const char* hotspotSSID, const char* hotspotPass) noexcept;
 
     void begin();
+    void update();
 
     [[nodiscard]] State getState() const noexcept {return _state; }
 private:
+    uint32_t _connectionTimer{0};
+
     State _state{State::CONNECTING_WIFI};
     const char* _wifiSSID;
     const char* _wifiPass;
