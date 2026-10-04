@@ -1,4 +1,3 @@
-#include <Arduino.h>
 #include "buzzer_manager.h"
 #include "config.h"
 
