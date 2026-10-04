@@ -42,7 +42,7 @@ void setup() {
 
 void loop() {
     ButtonManager::ButtonEvent action = buttons.update();
-    getLocalTime(&timeinfo);
+    getLocalTime(&timeinfo, 0);
     network.update();
     display.update(
         false,
@@ -96,6 +96,14 @@ void loop() {
                     currentField = Field::HOURS;
                 }
                 else if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW4) {
+                    ManualTime::Time time = manualTime.getTime();
+                    timeinfo.tm_hour = time.hours;
+                    timeinfo.tm_min = time.minutes;
+                    timeinfo.tm_sec = 0;
+                    struct timeval tv;
+                    tv.tv_sec = mktime(&timeinfo);
+                    tv.tv_usec = 0;
+                    settimeofday(&tv, nullptr);
                     screenStartTime = millis();
                     display.setScreen(DisplayManager::Screen::WELCOME);
                 }
