@@ -53,7 +53,8 @@ void DisplayManager::update(
     bool isBreakActive,*/
     bool isMuted,
     const tm& timeinfo,
-    Network::State networkState
+    Network::State networkState,
+    ManualTime::Time manualTime
 ) {
     uint32_t now = millis();
     
@@ -69,6 +70,12 @@ void DisplayManager::update(
     switch (_currentScreen) {
         case Screen::LANGUAGE_SELECTION:
             drawLanguageSelectScreen();
+            break;
+        case Screen::CONNECTION:
+            drawConnectionScreen(networkState);
+            break;
+        case Screen::MANUAL_TIME:
+            drawManualTimeSettingScreen(manualTime);
             break;
         case Screen::WELCOME:
             drawWelcomeScreen();
@@ -169,10 +176,23 @@ void DisplayManager::drawConnectionScreen(Network::State networkState) {
     }
 }
 
-void DisplayManager::drawManualTimerSettingScreen() {
+void DisplayManager::drawManualTimeSettingScreen(ManualTime::Time manualTime) {
     _u8g2.setFont(u8g2_font_6x12_me);
-    drawCenteredText("Manual Timer Setting", 20);
+    uint8_t langIdx = static_cast<uint8_t>(_currentLanguage);
+    const Translations& loc = LOCALES[langIdx];
+    drawCenteredText(loc.manualTimeSet, 20);
+    _u8g2.drawHLine(0, 32, 128);
 
+    char timeString[9];
+    snprintf(
+        timeString,
+        sizeof(timeString),
+        "%02d:%02d:00",
+        manualTime.hours,
+        manualTime.minutes
+    );
+    
+    drawCenteredText(timeString, 40);
 }
 
 void DisplayManager::drawMainClockScreen(bool isMuted, const tm& timeinfo) {

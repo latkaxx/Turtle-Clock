@@ -4,6 +4,7 @@
 #include <U8g2lib.h>
 #include "sensor_manager.h"
 #include "network_manager.h"
+#include "manual_time.h"
 
 enum class PomodoroActivity : uint8_t {
     STUDY,
@@ -27,6 +28,7 @@ public:
         LANGUAGE_SELECTION,
         WELCOME,
         CONNECTION,
+        MANUAL_TIME,
         MAIN_CLOCK,
         /*TEMPERATURE_HUMIDITY,
         POMODORO_CONFIG,
@@ -49,7 +51,8 @@ public:
         bool isBreakActive,*/
         bool isMuted,
         const tm& timeinfo,
-        Network::State networkState
+        Network::State networkState,
+        ManualTime::Time manualTime
     );
 
     void setScreen(Screen newScreen) noexcept { 
@@ -80,7 +83,7 @@ private:
     void drawLanguageSelectScreen();
     void drawWelcomeScreen();
     void drawConnectionScreen(Network::State networkState);
-    void drawManualTimerSettingScreen();
+    void drawManualTimeSettingScreen(ManualTime::Time manualTime);
     void drawMainClockScreen(bool isMuted, const tm& timeinfo);
     void drawTempHumScreen(SensorManager::ComfortStatus comfort, float temp, float hum);
     void drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, PomodoroActivity activity, uint8_t selectedField);
