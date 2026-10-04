@@ -17,7 +17,10 @@ ButtonManager buttons(
         Config::Pins::SW3,
         Config::Pins::SW4
     );
-unsigned long welcomeScreenStartTime = 0;
+ManualTime manualTime;
+Field currentField = Field::HOURS;
+
+unsigned long screenStartTime = 0;
 struct tm timeinfo;
 Network network(
     WIFI_SSID,
@@ -40,11 +43,14 @@ void setup() {
 void loop() {
     ButtonManager::ButtonEvent action = buttons.update();
     getLocalTime(&timeinfo);
+    network.update();
     display.update(
         false,
         timeinfo,
-        network.getState()
+        network.getState(),
+        manualTime.getTime()
     );
+
     if (display.getCurrentScreen() == DisplayManager::Screen::LANGUAGE_SELECTION) {
         if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW2) {
             display.previousLanguage();
@@ -53,12 +59,50 @@ void loop() {
             display.nextLanguage();
         }
         else if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW4) {
-            display.setScreen(DisplayManager::Screen::WELCOME);
-            welcomeScreenStartTime = millis();
+            display.setScreen(DisplayManager::Screen::CONNECTION);
+            screenStartTime = millis();
+            }
+        }
+        else if (display.getCurrentScreen() == DisplayManager::Screen::CONNECTION && network.getState() == Network::State::CONNECTED) {
+            if (millis() - screenStartTime >= 3000) {
+                screenStartTime = millis();
+                display.setScreen(DisplayManager::Screen::WELCOME);
+            }
+        }
+        else if (display.getCurrentScreen() == DisplayManager::Screen::CONNECTION && network.getState() == Network::State::OFFLINE) {
+            display.setScreen(DisplayManager::Screen::MANUAL_TIME);
+        }
+        else if (display.getCurrentScreen() == DisplayManager::Screen::MANUAL_TIME) {
+
+            if (currentField == Field::HOURS) {
+                if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW2) {
+                    manualTime.increaseHour();
+                }
+                else if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW3) {
+                    manualTime.decreaseHour();
+                }
+                else if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW4) {
+                    currentField = Field::MINUTES;
+                }
+            }
+            else if (currentField == Field::MINUTES) {
+                if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW2) {
+                    manualTime.increaseMinutes();
+                }
+                else if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW3) {
+                    manualTime.decreaseMinutes();
+                }
+                else if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW1) {
+                    currentField = Field::HOURS;
+                }
+                else if (action.event == ButtonManager::Event::Click && action.button == ButtonManager::ButtonId::SW4) {
+                    screenStartTime = millis();
+                    display.setScreen(DisplayManager::Screen::WELCOME);
+                }
             }
         }
         else if (display.getCurrentScreen() == DisplayManager::Screen::WELCOME) {
-            if (millis() - welcomeScreenStartTime >= 3000) {
+            if (millis() - screenStartTime >= 3000) {
                 display.setScreen(DisplayManager::Screen::MAIN_CLOCK);
             }
         }
