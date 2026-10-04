@@ -22,4 +22,4 @@ public:
 private:
     uint8_t _hours{0};
     uint8_t _minutes{0};
-}
+};
