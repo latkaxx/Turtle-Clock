@@ -30,8 +30,8 @@ public:
         CONNECTION,
         MANUAL_TIME,
         MAIN_CLOCK,
-        /*TEMPERATURE_HUMIDITY,
-        POMODORO_CONFIG,
+        TEMPERATURE_HUMIDITY,
+        /*POMODORO_CONFIG,
         POMODORO_RUN,
         SPOTIFY*/
     };
@@ -52,7 +52,10 @@ public:
         bool isMuted,
         const tm& timeinfo,
         Network::State networkState,
-        ManualTime::Time manualTime
+        ManualTime::Time manualTime,
+        float temperature,
+        float humidity,
+        SensorManager::ComfortStatus comfort
     );
 
     void setScreen(Screen newScreen) noexcept { 

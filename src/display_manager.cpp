@@ -54,7 +54,10 @@ void DisplayManager::update(
     bool isMuted,
     const tm& timeinfo,
     Network::State networkState,
-    ManualTime::Time manualTime
+    ManualTime::Time manualTime,
+    float temperature,
+    float humidity,
+    SensorManager::ComfortStatus comfort
 ) {
     uint32_t now = millis();
     
@@ -83,10 +86,10 @@ void DisplayManager::update(
         case Screen::MAIN_CLOCK:
             drawMainClockScreen(isMuted, timeinfo);
             break;
-        /*case Screen::TEMPERATURE_HUMIDITY:
+        case Screen::TEMPERATURE_HUMIDITY:
             drawTempHumScreen(comfort, temperature, humidity);
             break;
-        case Screen::POMODORO_CONFIG:
+        /*case Screen::POMODORO_CONFIG:
             drawPomodoroConfigScreen(workMinutes, breakMinutes, activity, 0);
             break;
         case Screen::POMODORO_RUN:
@@ -221,17 +224,17 @@ void DisplayManager::drawTempHumScreen(SensorManager::ComfortStatus comfort, flo
 
     _u8g2.drawHLine(0, 32, 112);
 
-    _u8g2.drawDisc(25, 48, 10, U8G2_DRAW_UPPER_RIGHT | U8G2_DRAW_UPPER_LEFT);
-    _u8g2.drawCircle(37, 46, 3); // Głowa
-
     _u8g2.setFont(u8g2_font_micro_tr);
     if (comfort == SensorManager::ComfortStatus::OPTIMAL) {
-        _u8g2.drawStr(50, 44, "Czuje sie super!");
+        _u8g2.drawStr(50, 44, "Perfect!");
     } else if (comfort == SensorManager::ComfortStatus::TOO_HOT_OR_HUMID) {
-        _u8g2.drawStr(50, 44, "Za goraco!");
+        _u8g2.drawStr(50, 44, "Too hot!");
+    } else if (comfort == SensorManager::ComfortStatus::TOO_COLD_OR_DRY) {
+        _u8g2.drawStr(50, 44, "Too cold!"); //text to be changed into cute little turtles!
     } else {
-        _u8g2.drawStr(50, 44, "Zimno mi!");
+        _u8g2.drawStr(50, 44, "Sensor error!");
     }
+    
 }
 
 /*void DisplayManager::drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, PomodoroActivity activity, uint8_t selectedField) {
