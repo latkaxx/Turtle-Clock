@@ -5,15 +5,7 @@
 #include "sensor_manager.h"
 #include "network_manager.h"
 #include "manual_time.h"
-
-enum class PomodoroActivity : uint8_t {
-    STUDY,
-    READING,
-    EXERCISE,
-    WORK,
-    OTHER,
-    COUNT
-};
+#include "pomodoro.h"
 
 class DisplayManager {
 public:
@@ -31,9 +23,9 @@ public:
         MANUAL_TIME,
         MAIN_CLOCK,
         TEMPERATURE_HUMIDITY,
-        /*POMODORO_CONFIG,
+        POMODORO_CONFIG,
         POMODORO_RUN,
-        SPOTIFY*/
+        //SPOTIFY
     };
 
     DisplayManager() noexcept;
@@ -89,7 +81,7 @@ private:
     void drawManualTimeSettingScreen(ManualTime::Time manualTime);
     void drawMainClockScreen(bool isMuted, const tm& timeinfo);
     void drawTempHumScreen(SensorManager::ComfortStatus comfort, float temp, float hum);
-    void drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, PomodoroActivity activity, uint8_t selectedField);
+    void drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, uint8_t howManySessions, PomodoroConfig selectedField);
     void drawPomodoroTimerScreen(uint16_t remainingSeconds, PomodoroActivity activity, bool isBreak);
 
     [[nodiscard]] const char* getActivityText(PomodoroActivity act) const;

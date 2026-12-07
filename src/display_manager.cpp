@@ -237,6 +237,54 @@ void DisplayManager::drawTempHumScreen(SensorManager::ComfortStatus comfort, flo
     
 }
 
+
+void DisplayManager::drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, uint8_t howManySessions, PomodoroConfig selectedField) {
+    //uint8_t langIdx = static_cast<uint8_t>(_currentLanguage);
+    //const Translations& loc = LOCALES[langIdx];
+
+    constexpr uint8_t ROW_HEIGHT = 21;
+    constexpr uint8_t FIRST_ROW_Y = 1;
+
+    const char* labels[] = {
+        "Focus:",
+        "Break:",
+        "Sessions:" //ADD TO TRANSLATIONS!
+    };
+
+    String values[] = {
+        String(workMin) + " min",
+        String(breakMin) + " min",
+        String(howManySessions) + " x"
+    };
+
+    for (uint8_t i = 0;
+         i < static_cast<uint8_t>(PomodoroConfig::COUNT);
+         i++) {
+
+        uint8_t y = FIRST_ROW_Y + i * ROW_HEIGHT;
+
+        bool selected = (i == static_cast<uint8_t>(selectedField));
+
+        if (selected) {
+            _u8g2.setDrawColor(1);
+            _u8g2.drawBox(0, y, 128, ROW_HEIGHT - 1);
+            _u8g2.setDrawColor(0);
+        } else {
+            _u8g2.setDrawColor(1);
+        }
+
+        _u8g2.drawStr(4, y + 14, labels[i]);
+
+        uint8_t valueWidth = _u8g2.getStrWidth(values[i].c_str());
+
+        _u8g2.drawStr(
+            124 - valueWidth,
+            y + 14,
+            values[i].c_str()
+        );
+    }
+    _u8g2.setDrawColor(1);
+}
 /*void DisplayManager::drawPomodoroConfigScreen(uint8_t workMin, uint8_t breakMin, PomodoroActivity activity, uint8_t selectedField) {
     uint8_t langIdx = static_cast<uint8_t>(_currentLanguage);
     const Translations& loc = LOCALES[langIdx];
