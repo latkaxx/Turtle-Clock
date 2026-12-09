@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <Arduino.h>
 
 enum class PomodoroConfig {
     WORK_MIN,
@@ -17,6 +18,14 @@ enum class PomodoroActivity : uint8_t {
     COUNT
 };
 
+enum class PomodoroState {
+    READY,
+    WORK,
+    BREAK,
+    PAUSED,
+    FINISHED
+};
+
 class Pomodoro {
 public:
     Pomodoro() noexcept = default;
@@ -30,7 +39,6 @@ public:
     [[nodiscard]] uint8_t getWorkMinutes() const noexcept { return _workMinutes; }
     [[nodiscard]] uint8_t getBreakMinutes() const noexcept { return _breakMinutes; }
     [[nodiscard]] uint8_t getHowManySessions() const noexcept { return _howManySessions; }
-    [[nodiscard]] uint8_t getCurrentSession() const noexcept { return _currentSession; }
     [[nodiscard]] PomodoroActivity getActivity() const noexcept { return _activity; }
 
     void increaseWorkTime() noexcept;
@@ -46,17 +54,16 @@ public:
     void pause() noexcept;    
     void reset() noexcept;
     void update() noexcept;
-
-    [[nodiscard]] bool isRunning() const noexcept { return _isRunning; }
-    [[nodiscard]] bool isBreakActive() const noexcept { return _isBreakActive; }
+    [[nodiscard]] PomodoroState getState() const noexcept {return _state;}
     [[nodiscard]] uint16_t getRemainingSeconds() const noexcept { return _remainingSeconds; }
 private:
     uint8_t _workMinutes{25};
     uint8_t _breakMinutes{5};
     uint8_t _howManySessions{4};
-    uint8_t _currentSession{0};
+    uint8_t _currentSession{1};
     uint16_t _remainingSeconds{0};
-    bool _isBreakActive{false};
-    bool _isRunning{false};
+    unsigned long _lastUpdateTime{0};
+    PomodoroState _state{PomodoroState::READY};
+    PomodoroState _previousState{PomodoroState::WORK};
     PomodoroActivity _activity{PomodoroActivity::STUDY};
 };
